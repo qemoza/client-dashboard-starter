@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campaign Portal — Client dashboard</title>
+<meta name="description" content="Live campaign results dashboard — leads, bookings, paid media and show-rate in one place.">
+<style>
+:root{
+  --bg:#f4f3f9; --panel:#ffffff; --line:#ececf3; --line-2:#f0eff6;
+  --ink:#16151f; --ink-2:#4a4857; --mut:#8a879b; --mut-2:#a9a6b8;
+  --accent:#6d4aff; --accent-soft:#efeaff; --accent-ink:#5b3ff0;
+  --leads:#8b5cf6; --appt:#d43fd4; --cons:#14b8a6;
+  --good-bg:#e4f8ea; --good-ink:#1a9e4b;
+  --spend:#f0a848;
+  --radius:16px; --radius-sm:11px;
+  --shadow:0 1px 2px rgba(20,20,45,.05), 0 1px 3px rgba(20,20,45,.04);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,"SF Pro Text",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;
+  font-feature-settings:"cv11","ss01";}
+.app{display:grid;grid-template-columns:264px 1fr;min-height:100vh}
+
+/* ---------------- Sidebar ---------------- */
+.side{background:var(--panel);border-right:1px solid var(--line);padding:22px 16px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;height:100vh}
+.brand{display:flex;gap:12px;align-items:center;padding:4px 6px}
+.brand .logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(150deg,#7c5cff,#a855f7);display:grid;place-items:center;flex:none;box-shadow:0 4px 10px rgba(124,92,255,.35)}
+.brand .logo svg{width:22px;height:22px}
+.brand .name{font-weight:700;font-size:15px;letter-spacing:-.2px;line-height:1.1}
+.brand .sub{font-size:12px;color:var(--mut);margin-top:2px}
+.phase{margin:2px 6px 0;display:inline-flex;align-items:center;align-self:flex-start;gap:7px;background:var(--accent-soft);color:var(--accent-ink);
+  font-size:11.5px;font-weight:600;padding:7px 11px;border-radius:9px;line-height:1.25}
+.phase .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none}
+.nav{display:flex;flex-direction:column;gap:3px;margin-top:2px}
+.nav button{display:flex;align-items:center;gap:11px;width:100%;border:0;background:transparent;color:var(--ink-2);
+  font:inherit;font-size:14px;font-weight:500;padding:10px 11px;border-radius:10px;cursor:pointer;text-align:left;transition:background .12s,color .12s}
+.nav button svg{width:18px;height:18px;color:var(--mut-2);flex:none;transition:color .12s}
+.nav button:hover{background:var(--line-2);color:var(--ink)}
+.nav button.active{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.nav button.active svg{color:var(--accent)}
+.side .foot{margin-top:auto;padding:11px;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#c4b5fd,#8b5cf6);display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex:none}
+.side .foot .who{font-size:12.5px;font-weight:600;line-height:1.2}
+.side .foot .who span{display:block;color:var(--mut);font-weight:500;font-size:11.5px}
+
+/* ---------------- Main ---------------- */
+.main{padding:26px 30px 60px;max-width:1320px}
+.topbar{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:20px;gap:16px;flex-wrap:wrap}
+.topbar h1{font-size:20px;font-weight:700;letter-spacing:-.3px}
+.topbar .range{display:inline-flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px}
+.topbar .range button{border:0;background:transparent;font:inherit;font-size:12.5px;font-weight:600;color:var(--mut);padding:6px 12px;border-radius:7px;cursor:pointer}
+.topbar .range button.on{background:var(--accent-soft);color:var(--accent-ink)}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.chartcard{padding:22px 22px 12px;margin-bottom:26px}
+.charthead{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.charthead h2{font-size:15.5px;font-weight:700}
+.legend{display:flex;gap:18px;flex-wrap:wrap}
+.legend .li{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink-2);font-weight:500}
+.legend .sw{width:9px;height:9px;border-radius:50%}
+#chartwrap{position:relative;width:100%;height:300px}
+svg.chart{width:100%;height:100%;display:block;overflow:visible}
+.chart .grid line{stroke:var(--line);stroke-width:1}
+.chart .axis text{fill:var(--mut-2);font-size:12px;font-family:var(--font)}
+.chart .yl{fill:var(--mut-2);font-size:12px}
+.tip{position:absolute;pointer-events:none;background:#1d1b2b;color:#fff;border-radius:9px;padding:9px 11px;font-size:12px;
+  transform:translate(-50%,-118%);opacity:0;transition:opacity .1s;white-space:nowrap;z-index:5;box-shadow:0 8px 22px rgba(0,0,0,.22)}
+.tip b{font-weight:700}.tip .r{display:flex;align-items:center;gap:6px;margin-top:3px}
+.tip .r i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.vline{stroke:var(--mut-2);stroke-width:1;stroke-dasharray:3 3;opacity:0}
+
+.seclabel{font-size:11.5px;font-weight:700;letter-spacing:.09em;color:var(--mut);text-transform:uppercase;margin:26px 2px 13px}
+.grid-kpi{display:grid;gap:15px;grid-template-columns:repeat(5,1fr)}
+.grid-media{display:grid;gap:15px;grid-template-columns:repeat(4,1fr)}
+.grid-media.row2{grid-template-columns:repeat(3,1fr);margin-top:15px}
+.grid-3{display:grid;gap:15px;grid-template-columns:repeat(3,1fr)}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 18px 16px;position:relative;transition:border-color .12s,box-shadow .12s}
+.tile:hover{border-color:#dcd8ee;box-shadow:0 3px 14px rgba(90,70,180,.08)}
+.tile .lab{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mut);text-transform:uppercase}
+.tile .val{font-size:27px;font-weight:700;letter-spacing:-.6px;margin-top:11px;font-variant-numeric:tabular-nums}
+.tile .val.sm{font-size:24px}
+.badge-new{position:absolute;top:15px;right:15px;background:var(--good-bg);color:var(--good-ink);font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:20px;letter-spacing:.02em}
+.spark{margin-top:12px;height:26px;width:100%;display:block}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;margin-top:9px}
+.delta.up{color:#1a9e4b}.delta.down{color:#e0517a}
+.delta svg{width:12px;height:12px}
+
+/* consultations table */
+.tablecard{overflow:hidden}
+.tblwrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+thead th{text-align:left;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:13px 18px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody td{padding:14px 18px;border-bottom:1px solid var(--line-2);color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--line-2)}
+td .nm{color:var(--ink);font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:20px}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.showed{background:#e4f8ea;color:#1a9e4b}
+.pill.booked{background:#eef0ff;color:#5b57e0}
+.pill.noshow{background:#fdeaf0;color:#d24d78}
+.pill.resched{background:#fff3e0;color:#c67c1e}
+
+/* overview */
+.hello{font-size:22px;font-weight:700;letter-spacing:-.4px}
+.hello + p{color:var(--mut);margin-top:5px;font-size:14px}
+.steps{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.step{display:flex;align-items:center;gap:13px;padding:14px 18px;border-bottom:1px solid var(--line-2)}
+.step:last-child{border-bottom:0}
+.step .ic{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:700}
+.step.done .ic{background:#e4f8ea;color:#1a9e4b}
+.step.now .ic{background:var(--accent-soft);color:var(--accent);box-shadow:0 0 0 4px #f4f1ff}
+.step.wait .ic{background:#f0eff6;color:var(--mut-2)}
+.step .t{font-weight:600;font-size:14px}
+.step .d{color:var(--mut);font-size:12.5px;margin-top:1px}
+.step .st{margin-left:auto;font-size:12px;font-weight:600;color:var(--mut)}
+.step.done .st{color:#1a9e4b}.step.now .st{color:var(--accent-ink)}
+
+/* contact */
+.contact{max-width:560px}
+.contact label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2);margin:0 0 7px}
+.contact input,.contact textarea{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px 14px;font:inherit;font-size:14px;background:#fbfbfe;color:var(--ink);margin-bottom:16px}
+.contact input:focus,.contact textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+.contact textarea{min-height:120px;resize:vertical}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:11px;padding:12px 20px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:filter .12s}
+.btn:hover{filter:brightness(1.06)}
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);background:#1d1b2b;color:#fff;padding:12px 20px;border-radius:12px;font-size:13.5px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:20}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.view{display:none}.view.active{display:block;animation:fade .2s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* mobile */
+.menuBtn{display:none}
+@media(max-width:900px){
+  .app{grid-template-columns:1fr}
+  .side{position:fixed;left:0;top:0;z-index:30;width:264px;transform:translateX(-100%);transition:transform .2s}
+  .side.open{transform:none;box-shadow:0 0 0 100vmax rgba(15,12,30,.4)}
+  .menuBtn{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+  .grid-kpi{grid-template-columns:repeat(2,1fr)}
+  .grid-media,.grid-media.row2,.grid-3{grid-template-columns:repeat(2,1fr)}
+  .main{padding:18px 16px 48px}
+}
+@media(max-width:520px){
+  .grid-kpi,.grid-media,.grid-media.row2,.grid-3{grid-template-columns:1fr 1fr}
+  .tile .val{font-size:23px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="side" id="side">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l3.5-4 3 2.5L20 6"/></svg></div>
+      <div><div class="name">Campaign Portal</div><div class="sub">Client dashboard</div></div>
+    </div>
+    <div class="phase"><span class="dot"></span>Phase 1 · Setup &amp; access</div>
+    <nav class="nav">
+      <button data-view="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Overview</button>
+      <button data-view="results" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="20" x2="6" y2="12"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="9"/></svg>Results</button>
+      <button data-view="consultations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Consultations</button>
+      <button data-view="contact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>Contact the team</button>
+    </nav>
+    <div class="foot">
+      <div class="avatar">C</div>
+      <div class="who">Client access<span>Viewing live results</span></div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <!-- RESULTS -->
+    <section class="view active" id="results">
+      <div class="topbar">
+        <div style="display:flex;align-items:center;gap:12px">
+          <button class="menuBtn" id="menuBtn" aria-label="Open menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16151f" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+          <h1>Results</h1>
+        </div>
+        <div class="range">
+          <button>7d</button><button class="on">30d</button><button>90d</button>
+        </div>
+      </div>
+
+      <div class="card chartcard">
+        <div class="charthead">
+          <h2>Trend over time</h2>
+          <div class="legend">
+            <div class="li"><span class="sw" style="background:var(--leads)"></span>Leads</div>
+            <div class="li"><span class="sw" style="background:var(--appt)"></span>Appointment request</div>
+            <div class="li"><span class="sw" style="background:var(--cons)"></span>Consultation booked</div>
+          </div>
+        </div>
+        <div id="chartwrap"><div class="tip" id="tip"></div></div>
+      </div>
+
+      <div class="seclabel">Leads + Bookings</div>
+      <div class="grid-kpi">
+        <div class="tile"><div class="lab">Leads</div><div class="val">86</div><div class="delta up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>12% vs last month</div></div>
+        <div class="tile"><div class="lab">Appointment request</div><div class="val">57</div><div class="delta up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>8% vs last month</div></div>
+        <div class="tile"><div class="lab">Consultation booked</div><div class="val">44</div><div class="delta up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>5% vs last month</div></div>
+        <div class="tile"><div class="lab">Consultation rate</div><div class="val">51.2%</div><div class="delta down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>2% vs last month</div></div>
+        <div class="tile"><div class="lab">Revenue</div><div class="val">$500.00</div><div class="delta up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>New this month</div></div>
+      </div>
+
+      <div class="seclabel">Paid Media</div>
+      <div class="grid-media">
+        <div class="tile"><span class="badge-new">new</span><div class="lab">Ad spend</div><div class="val">$932.30</div><svg class="spark" data-spark="spend" viewBox="0 0 120 26" preserveAspectRatio="none"></svg></div>
+        <div class="tile"><span class="badge-new">new</span><div class="lab">Impressions</div><div class="val">37,923</div><svg class="spark" data-spark="imp" viewBox="0 0 120 26" preserveAspectRatio="none"></svg></div>
+        <div class="tile"><span class="badge-new">new</span><div class="lab">CPM</div><div class="val">$24.58</div><svg class="spark" data-spark="cpm" viewBox="0 0 120 26" preserveAspectRatio="none"></svg></div>
+        <div class="tile"><span class="badge-new">new</span><div class="lab">CPC</div><div class="val">$0.99</div><svg class="spark" data-spark="cpc" viewBox="0 0 120 26" preserveAspectRatio="none"></svg></div>
+      </div>
+      <div class="grid-media row2">
+        <div class="tile"><span class="badge-new">new</span><div class="lab">Cost per lead</div><div class="val">$12.60</div></div>
+        <div class="tile"><span class="badge-new">new</span><div class="lab">Cost per consultation booked</div><div class="val">$35.86</div></div>
+        <div class="tile"><div class="lab">ROAS</div><div class="val">0.54×</div></div>
+      </div>
+
+      <div class="seclabel">Show Rate</div>
+      <div class="grid-media">
+        <div class="tile"><div class="lab">Show rate</div><div class="val">77.3%</div></div>
+        <div class="tile"><div class="lab">Showed</div><div class="val">34</div></div>
+        <div class="tile"><div class="lab">No-shows</div><div class="val">10</div></div>
+        <div class="tile"><div class="lab">Rescheduled</div><div class="val">6</div></div>
+      </div>
+    </section>
+
+    <!-- OVERVIEW -->
+    <section class="view" id="overview">
+      <div class="topbar">
+        <div style="display:flex;align-items:center;gap:12px">
+          <button class="menuBtn" aria-label="Open menu" onclick="document.getElementById('side').classList.toggle('open')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16151f" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+          <h1>Overview</h1>
+        </div>
+      </div>
+      <div class="hello">Welcome back 👋</div>
+      <p>Here's where your campaign stands today. Everything updates on its own — no need to ask for an update.</p>
+
+      <div class="seclabel">This month at a glance</div>
+      <div class="grid-kpi">
+        <div class="tile"><div class="lab">Leads</div><div class="val">86</div></div>
+        <div class="tile"><div class="lab">Consultations booked</div><div class="val">44</div></div>
+        <div class="tile"><div class="lab">Show rate</div><div class="val">77.3%</div></div>
+        <div class="tile"><div class="lab">Cost per lead</div><div class="val">$12.60</div></div>
+        <div class="tile"><div class="lab">Ad spend</div><div class="val">$932.30</div></div>
+      </div>
+
+      <div class="seclabel">Setup progress</div>
+      <div class="card">
+        <div class="steps">
+          <div class="step done"><span class="ic">✓</span><div><div class="t">Accounts connected</div><div class="d">Ad account, tracking and calendar are linked.</div></div><span class="st">Done</span></div>
+          <div class="step done"><span class="ic">✓</span><div><div class="t">Tracking live</div><div class="d">Leads and bookings are flowing into the dashboard.</div></div><span class="st">Done</span></div>
+          <div class="step now"><span class="ic">3</span><div><div class="t">First campaign running</div><div class="d">Ads are live. Early numbers are coming in.</div></div><span class="st">In progress</span></div>
+          <div class="step wait"><span class="ic">4</span><div><div class="t">Optimization round</div><div class="d">We tune targeting and creative from real data.</div></div><span class="st">Next</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONSULTATIONS -->
+    <section class="view" id="consultations">
+      <div class="topbar">
+        <div style="display:flex;align-items:center;gap:12px">
+          <button class="menuBtn" aria-label="Open menu" onclick="document.getElementById('side').classList.toggle('open')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16151f" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+          <h1>Consultations</h1>
+        </div>
+      </div>
+      <p style="color:var(--mut);font-size:14px;margin-bottom:18px">Every booked call, and whether it showed. Mark outcomes here so we can see what's really converting.</p>
+      <div class="card tablecard">
+        <div class="tblwrap">
+          <table>
+            <thead><tr><th>Date</th><th>Lead</th><th>Source</th><th>Status</th><th style="text-align:right">Value</th></tr></thead>
+            <tbody id="consBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section class="view" id="contact">
+      <div class="topbar">
+        <div style="display:flex;align-items:center;gap:12px">
+          <button class="menuBtn" aria-label="Open menu" onclick="document.getElementById('side').classList.toggle('open')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16151f" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+          <h1>Contact the team</h1>
+        </div>
+      </div>
+      <p style="color:var(--mut);font-size:14px;margin-bottom:20px">Got a question about the numbers? Send a note and we'll get back to you same day.</p>
+      <div class="card contact" style="padding:22px">
+        <label for="subj">Subject</label>
+        <input id="subj" placeholder="e.g. Question about this week's leads">
+        <label for="msg">Message</label>
+        <textarea id="msg" placeholder="Type your message…"></textarea>
+        <button class="btn" id="sendBtn">Send message</button>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast">Message sent — we'll be in touch shortly.</div>
+
+<script>
+// ---------- nav ----------
+const side=document.getElementById('side');
+document.querySelectorAll('.nav button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    const v=b.dataset.view;
+    document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));
+    side.classList.remove('open');
+    window.scrollTo({top:0});
+  });
+});
+const mb=document.getElementById('menuBtn'); if(mb) mb.addEventListener('click',()=>side.classList.toggle('open'));
+
+// ---------- data ----------
+const labels=["Jun 11","Jun 13","Jun 14","Jun 16","Jun 17","Jun 19","Jun 20","Jun 22","Jun 23","Jun 25","Jun 26","Jun 28","Jun 29","Jul 1","Jul 2","Jul 4","Jul 5","Jul 6"];
+const series={
+  Leads:{color:getComputedStyle(document.documentElement).getPropertyValue('--leads').trim(),
+    v:[1.2,3.0,2.4,1.3,2.1,2.6,1.6,2.5,2.1,5.9,5.2,2.0,5.8,3.4,2.2,2.7,2.0,3.5]},
+  "Appointment request":{color:getComputedStyle(document.documentElement).getPropertyValue('--appt').trim(),
+    v:[0.5,0.9,1.1,0.7,1.4,1.0,0.8,2.6,3.0,2.2,1.8,1.1,2.2,1.7,2.0,1.3,2.2,2.7]},
+  "Consultation booked":{color:getComputedStyle(document.documentElement).getPropertyValue('--cons').trim(),
+    v:[0.2,0.5,0.6,0.9,3.4,2.0,0.9,1.4,2.1,7.0,6.2,3.0,1.2,1.5,2.0,2.3,1.0,0.7]}
+};
+
+// ---------- main chart ----------
+const W=1000,H=300,PAD={l:26,r:8,t:16,b:34},maxY=8;
+const iw=W-PAD.l-PAD.r, ih=H-PAD.t-PAD.b;
+const xAt=i=>PAD.l+ iw*(i/(labels.length-1));
+const yAt=v=>PAD.t+ ih*(1-v/maxY);
+function smooth(pts){
+  if(pts.length<2)return"";
+  let d=`M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for(let i=0;i<pts.length-1;i++){
+    const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
+    const c1x=p1[0]+(p2[0]-p0[0])/6, c1y=p1[1]+(p2[1]-p0[1])/6;
+    const c2x=p2[0]-(p3[0]-p1[0])/6, c2y=p2[1]-(p3[1]-p1[1])/6;
+    d+=` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+function buildChart(){
+  let g=`<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Trend over time">`;
+  g+=`<defs>`;
+  Object.entries(series).forEach(([k,s],idx)=>{
+    g+=`<linearGradient id="grad${idx}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${s.color}" stop-opacity="0.22"/><stop offset="1" stop-color="${s.color}" stop-opacity="0"/></linearGradient>`;
+  });
+  g+=`</defs>`;
+  // grid + y labels
+  g+=`<g class="grid">`;
+  for(let v=0;v<=maxY;v+=2){const y=yAt(v);g+=`<line x1="${PAD.l}" x2="${W-PAD.r}" y1="${y}" y2="${y}"/>`;}
+  g+=`</g><g class="axis">`;
+  for(let v=0;v<=maxY;v+=2){const y=yAt(v);g+=`<text class="yl" x="${PAD.l-8}" y="${y+4}" text-anchor="end">${v}</text>`;}
+  labels.forEach((lb,i)=>{ if(i%1===0){ g+=`<text x="${xAt(i)}" y="${H-12}" text-anchor="middle">${lb}</text>`; }});
+  g+=`</g>`;
+  // vline
+  g+=`<line class="vline" id="vline" x1="0" x2="0" y1="${PAD.t}" y2="${PAD.t+ih}"/>`;
+  // series
+  Object.entries(series).forEach(([k,s],idx)=>{
+    const pts=s.v.map((v,i)=>[xAt(i),yAt(v)]);
+    const line=smooth(pts);
+    const area=line+` L ${pts[pts.length-1][0].toFixed(1)} ${(PAD.t+ih).toFixed(1)} L ${pts[0][0].toFixed(1)} ${(PAD.t+ih).toFixed(1)} Z`;
+    g+=`<path d="${area}" fill="url(#grad${idx})"/>`;
+    g+=`<path d="${line}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+  });
+  // hover dots
+  Object.entries(series).forEach(([k,s])=>{
+    s.v.forEach((v,i)=>{ g+=`<circle class="hd hd${i}" cx="${xAt(i)}" cy="${yAt(v)}" r="3.4" fill="#fff" stroke="${s.color}" stroke-width="2" opacity="0"/>`; });
+  });
+  g+=`</svg>`;
+  const wrap=document.getElementById('chartwrap');
+  wrap.insertAdjacentHTML('afterbegin',g);
+  wireHover(wrap.querySelector('svg'));
+}
+function wireHover(svg){
+  const tip=document.getElementById('tip'), vline=document.getElementById('vline');
+  const wrap=document.getElementById('chartwrap');
+  svg.addEventListener('mousemove',e=>{
+    const r=svg.getBoundingClientRect();
+    const px=(e.clientX-r.left)/r.width*W;
+    let i=Math.round((px-PAD.l)/iw*(labels.length-1));
+    i=Math.max(0,Math.min(labels.length-1,i));
+    const sx=xAt(i)/W*r.width;
+    vline.setAttribute('x1',xAt(i));vline.setAttribute('x2',xAt(i));vline.style.opacity=1;
+    svg.querySelectorAll('.hd').forEach(c=>c.setAttribute('opacity',0));
+    svg.querySelectorAll('.hd'+i).forEach(c=>c.setAttribute('opacity',1));
+    let rows='';
+    Object.entries(series).forEach(([k,s])=>{rows+=`<div class="r"><i style="background:${s.color}"></i>${k}: <b>${s.v[i]}</b></div>`;});
+    tip.innerHTML=`<div style="font-weight:700">${labels[i]}</div>${rows}`;
+    tip.style.left=sx+'px'; tip.style.top=(PAD.t/H*r.height)+'px'; tip.style.opacity=1;
+  });
+  svg.addEventListener('mouseleave',()=>{tip.style.opacity=0;vline.style.opacity=0;svg.querySelectorAll('.hd').forEach(c=>c.setAttribute('opacity',0));});
+}
+buildChart();
+
+// ---------- sparklines ----------
+const sparks={
+  spend:{c:getComputedStyle(document.documentElement).getPropertyValue('--spend').trim(),v:[3,4,4,5,6,6,7,8,9,11,12]},
+  imp:{c:'#8b5cf6',v:[4,5,5,6,6,7,8,8,9,10,11]},
+  cpm:{c:'#8b5cf6',v:[6,5,6,5,5,4,5,4,4,3,4]},
+  cpc:{c:'#8b5cf6',v:[5,5,4,4,3,4,3,3,2,3,2]}
+};
+document.querySelectorAll('.spark').forEach(sv=>{
+  const s=sparks[sv.dataset.spark]; if(!s)return;
+  const w=120,h=26,mx=Math.max(...s.v),mn=Math.min(...s.v);
+  const pts=s.v.map((v,i)=>[i/(s.v.length-1)*w,h-2-((v-mn)/(mx-mn||1))*(h-4)]);
+  let d=`M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for(let i=1;i<pts.length;i++)d+=` L ${pts[i][0].toFixed(1)} ${pts[i][1].toFixed(1)}`;
+  sv.innerHTML=`<path d="${d} L ${w} ${h} L 0 ${h} Z" fill="${s.c}" opacity="0.10"/><path d="${d}" fill="none" stroke="${s.c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="${pts[pts.length-1][0].toFixed(1)}" cy="${pts[pts.length-1][1].toFixed(1)}" r="2.2" fill="${s.c}"/>`;
+});
+
+// ---------- consultations table ----------
+const cons=[
+  ["Jul 6","A. Rivera","Facebook","showed","$500.00"],
+  ["Jul 5","M. Chen","Instagram","booked","—"],
+  ["Jul 5","D. Okafor","Facebook","showed","$500.00"],
+  ["Jul 3","S. Patel","Google","noshow","—"],
+  ["Jul 2","L. Moreau","Facebook","showed","$500.00"],
+  ["Jul 1","J. Weber","Instagram","resched","—"],
+  ["Jun 29","R. Silva","Facebook","showed","$500.00"],
+  ["Jun 28","T. Nguyen","Google","booked","—"],
+  ["Jun 26","K. Adams","Facebook","showed","$500.00"],
+  ["Jun 25","P. Rossi","Instagram","noshow","—"],
+  ["Jun 23","H. Larsson","Facebook","showed","$500.00"],
+  ["Jun 20","E. Costa","Google","showed","$500.00"]
+];
+const pillLabel={showed:"Showed",booked:"Booked",noshow:"No-show",resched:"Rescheduled"};
+document.getElementById('consBody').innerHTML=cons.map(r=>
+  `<tr><td>${r[0]}</td><td class="nm">${r[1]}</td><td>${r[2]}</td><td><span class="pill ${r[3]}">${pillLabel[r[3]]}</span></td><td style="text-align:right">${r[4]}</td></tr>`
+).join('');
+
+// ---------- contact ----------
+const toast=document.getElementById('toast');
+document.getElementById('sendBtn').addEventListener('click',()=>{
+  document.getElementById('subj').value='';document.getElementById('msg').value='';
+  toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),2600);
+});
+</script>
+</body>
+</html>
