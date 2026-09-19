@@ -1,5 +1,7 @@
 # Client Dashboard Starter
 
+**Written walkthrough:** [Why Clients Leave, and the Dashboard That Keeps Them](https://www.qemoza.ai/blog/why-clients-leave-and-the-dashboard-that-keeps-them) on the Qemoza blog.
+
 Give your clients a dashboard they log into. Real numbers, live. Leads, cost per lead, ROAS, show rate. Proof, not a promise.
 
 Most clients do not leave because the work is bad. They leave because they cannot see it. This is the starter kit from the video.
